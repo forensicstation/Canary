@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FORENSIC STATION | MASTER EDITION</title>
+    <style>
+        :root { --neon: #0f0; --bg: #000; --panel: #111; --intel: #00bcff; }
+        body { background: var(--bg); color: var(--neon); font-family: 'Courier New', monospace; margin: 0; padding: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 400px; gap: 20px; max-width: 1200px; margin: auto; }
+        .panel { background: var(--panel); border: 1px solid var(--neon); padding: 20px; }
+        input, button { background: #000; color: var(--neon); border: 1px solid var(--neon); padding: 12px; width: 100%; margin: 5px 0; box-sizing: border-box; }
+        button:hover { background: var(--neon); color: #000; cursor: pointer; }
+        #terminal, #intel-feed { height: 250px; overflow-y: auto; background: #050505; border: 1px solid #222; padding: 10px; font-size: 11px; margin-top: 10px; }
+        #intel-feed { color: var(--intel); border-top: 2px solid var(--intel); }
+        .log-entry { border-bottom: 1px solid #222; padding: 5px 0; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="grid">
+    <div class="main-ops">
+        <div class="panel">
+            <h2 style="margin:0">CANARY_DEPLOYMENT_UNIT</h2>
+            <input type="text" id="decoy" placeholder="Decoy URL (e.g., https://google.com)">
+            <button onclick="generateLink()">GENERATE & DEPLOY</button>
+            <div id="link-out" style="margin-top:10px; color:#ff0; font-size:10px; word-break:break-all;"></div>
+            
+            <div id="terminal">> SYSTEM_READY...</div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="panel">
+            <h3 style="margin:0; color:var(--intel)">LIVE_INTEL_FEED</h3>
+            <button onclick="refreshLogs()" style="border-color:var(--intel); color:var(--intel)">REFRESH_UPLINK</button>
+            <div id="intel-feed">AWAITING_DATA...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbzq7Ep-S6ljYsfGDtGCTyHDYcmVgyvu6V11vOrAj-WjS81ZkKnlMO41g9vKYjri9QSYtw/exec";
+
+    function printLog(msg) {
+        const t = document.getElementById('terminal');
+        t.innerHTML = `[${new Date().toLocaleTimeString()}] > ${msg}<br>` + t.innerHTML;
+    }
+
+    function generateLink() {
+        const decoy = document.getElementById('decoy').value;
+        if(!decoy.startsWith('http')) return alert("Invalid URL");
+        
+        const id = "TRCE-" + Math.random().toString(36).substr(2, 5).toUpperCase();
+        const link = `${BACKEND_URL}?id=${id}&target=${encodeURIComponent(decoy)}`;
+        
+        document.getElementById('link-out').innerText = "TRACKING_URL: " + link;
+        printLog(`LINK_CREATED: ${id}`);
+    }
+
+    async function refreshLogs() {
+        printLog("QUERYING_BACKEND_FOR_LOGS...");
+        try {
+            const res = await fetch(`${BACKEND_URL}?action=getLogs`);
+            const logs = await res.json();
+            const feed = document.getElementById('intel-feed');
+            feed.innerHTML = "";
+            
+            if (logs.length === 0) feed.innerHTML = "NO_STRIKES_RECORDED";
+            
+            logs.forEach(log => {
+                const entry = document.createElement('div');
+                entry.className = 'log-entry';
+                entry.innerHTML = `[${log.timestamp}]<br>ID: ${log.id} | <span style="color:#fff">IP: ${log.ip}</span><br>DEST: ${log.dest}`;
+                feed.appendChild(entry);
+            });
+            printLog("INTEL_FEED_UPDATED");
+        } catch (e) {
+            printLog("ERR: UPLINK_FAILED");
+        }
+    }
+
+    // Auto-refresh every 30 seconds
+    setInterval(refreshLogs, 30000);
+</script>
+
+</body>
+</html>
